@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Midar Manager</string>
+    <string name="title_activity_main">Midar Manager</string>
+    <string name="package_name">vn.midar.manager</string>
+    <string name="custom_url_scheme">vn.midar.manager</string>
+</resources>
