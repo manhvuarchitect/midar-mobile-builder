@@ -1,0 +1,46 @@
+BỘ CÔNG CỤ CÀI ĐẶT MIDAR MANAGER OFFLINE (CHO NAS SYNOLOGY, LINUX & WINDOWS)
+==================================================================================
+
+Bộ công cụ này giúp bạn triển khai hệ thống Midar Manager trên máy chủ nội bộ (On-Premises), NAS Synology hoặc máy tính cá nhân hoàn toàn độc lập, không phụ thuộc vào Github.
+
+CÁC FILE TRONG BỘ CÀI:
+1. docker-compose.yml: File khai báo dịch vụ Docker (Midar App + Watchtower Auto-updater).
+2. .env.example: Mẫu biến môi trường và khóa bảo mật.
+3. install.sh: Kịch bản cài đặt tự động 1-click cho Linux / Synology NAS (qua SSH).
+4. install.bat: Kịch bản cài đặt tự động 1-click cho Windows (chạy Docker Desktop).
+5. HUONG_DAN_CAI_DAT.txt: Hướng dẫn này.
+
+----------------------------------------------------------------------------------
+PHƯƠNG ÁN 1: TRIỂN KHAI TRÊN NAS SYNOLOGY QUA CONTAINER MANAGER (KHUYÊN DÙNG)
+----------------------------------------------------------------------------------
+1. Giải nén toàn bộ tệp tin vào một thư mục trên NAS (Ví dụ: /docker/midar-manager).
+2. Mở ứng dụng "Container Manager" trên giao diện DSM Synology.
+3. Vào mục "Project" -> Bấm "Create" (Tạo dự án mới).
+4. Thiết lập dự án:
+   - Project Name: midar-manager
+   - Path: Chọn thư mục vừa giải nén (/docker/midar-manager)
+   - Source: Chọn "Use existing docker-compose.yml"
+5. Bấm Next -> Tích chọn "Build images and start the project after creation" -> Bấm Done.
+6. Hệ thống sẽ khởi động container. Truy cập qua trình duyệt: http://<NAS_IP>:3000
+
+----------------------------------------------------------------------------------
+PHƯƠNG ÁN 2: TRIỂN KHAI QUA TERMINAL / SSH (LINUX HOẶC SYNOLOGY SSH)
+----------------------------------------------------------------------------------
+1. Copy thư mục cài đặt lên máy chủ.
+2. Mở Terminal và cấp quyền chạy:
+   chmod +x install.sh
+3. Chạy script cài đặt:
+   ./install.sh
+4. Truy cập hệ thống tại: http://<IP_SERVER>:3000
+
+----------------------------------------------------------------------------------
+PHƯƠNG ÁN 3: TRIỂN KHAI TRÊN WINDOWS (DOCKER DESKTOP)
+----------------------------------------------------------------------------------
+1. Đảm bảo máy đã cài đặt và đang chạy Docker Desktop.
+2. Nhấp đúp chuột vào file `install.bat`.
+3. Quá trình triển khai sẽ tự động hoàn tất. Truy cập: http://localhost:3000
+
+----------------------------------------------------------------------------------
+QUY TRÌNH NÂNG CẤP VÀ CẬP NHẬT TRONG TƯƠNG LAI:
+- Cập nhật trực tuyến (OTA): Truy cập Cài đặt -> Giới thiệu -> Bấm "Kiểm tra cập nhật" -> "Cập nhật ngay (OTA)".
+- Cập nhật ngoại tuyến (Offline): Trên máy phát triển/Cloud, xuất file ZIP cập nhật. Sau đó vào Cài đặt -> Giới thiệu -> "Tải lên Cập nhật (ZIP)" để nạp bản nâng cấp mà không lo mất mát dữ liệu hay cấu hình cũ.
