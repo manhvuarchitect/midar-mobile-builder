@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // Bắt lỗi Javascript chưa được xử lý trước khi app sụp đổ (bỏ qua lỗi benign ResizeObserver)
+      function isBenignRo(msg) {
+        var s = String(msg || '').toLowerCase();
+        return s.indexOf('resizeobserver loop completed with undelivered notifications') !== -1 || s.indexOf('resizeobserver loop limit exceeded') !== -1;
+      }
+      window.onerror = function (message, source, lineno, colno, error) {
+        if (isBenignRo(error && error.message ? error.message : message)) return true;
+        var errorInfo = '[CRASH ERROR]: ' + message + ' at ' + source + ':' + lineno + ':' + colno + '\nStack: ' + (error && error.stack ? error.stack : 'N/A');
+        try { localStorage.setItem('midar_last_crash', errorInfo); } catch(e) {}
+        var errBox = document.getElementById('midar-boot-error');
+        if (errBox) {
+          errBox.style.display = 'block';
+          errBox.textContent = String(message || 'Lỗi khởi động ứng dụng');
+          var retryBtn = document.getElementById('midar-boot-retry');
+          if (retryBtn) retryBtn.style.display = 'inline-flex';
+        }
+        return false;
+      };
+
+      window.onunhandledrejection = function (event) {
+        var reason = event && event.reason;
+        var msg = reason ? (reason.message || reason) : 'Unknown';
+        if (isBenignRo(msg)) {
+          if (event && event.preventDefault) event.preventDefault();
+          return;
+        }
+        var errorInfo = '[PROMISE REJECTION]: ' + msg + '\nStack: ' + (reason && reason.stack ? reason.stack : 'N/A');
+        try { localStorage.setItem('midar_last_crash', errorInfo); } catch(e) {}
+      };
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" id="theme-color-meta" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" id="apple-status-bar-meta" />
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      html.dark {
+        color-scheme: dark !important;
+      }
+      html:not(.dark) {
+        color-scheme: light !important;
+      }
+      html, body, #root {
+        height: 100%;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        overscroll-behavior-y: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      html:not(.dark), html:not(.dark) body, html:not(.dark) #root {
+        background-color: #f5f5f5;
+      }
+      html.dark, html.dark body, html.dark #root {
+        background-color: #0d0f12;
+      }
+    </style>
+    <script>
+      (function() {
+        try {
+          var mode = localStorage.getItem('midar_theme_mode');
+          if (!mode) {
+            var legacyAuto = localStorage.getItem('midar-theme-auto');
+            var legacyTheme = localStorage.getItem('midar-theme');
+            if (legacyAuto === 'true') mode = 'schedule';
+            else if (legacyAuto === 'false' && (legacyTheme === 'dark' || legacyTheme === 'light')) mode = legacyTheme;
+            else mode = 'system';
+          }
+          var hour = new Date().getHours();
+          var isDark =
+            mode === 'dark' ||
+            (mode === 'schedule' && (hour >= 18 || hour < 6)) ||
+            (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+            var meta = document.getElementById('theme-color-meta');
+            if (meta) meta.setAttribute('content', '#1a1a1a');
+            var appleMeta = document.getElementById('apple-status-bar-meta');
+            if (appleMeta) appleMeta.setAttribute('content', 'black-translucent');
+          } else {
+            document.documentElement.classList.remove('dark');
+            document.documentElement.style.colorScheme = 'light';
+            var meta = document.getElementById('theme-color-meta');
+            if (meta) meta.setAttribute('content', '#ffffff');
+            var appleMeta = document.getElementById('apple-status-bar-meta');
+            if (appleMeta) appleMeta.setAttribute('content', 'default');
+          }
+        } catch(e) {}
+      })();
+    </script>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>MIDAR - Quản lý dự án</title>
+    
+    <!-- Script unregister any legacy service workers immediately and purge stale caches -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+          for (var i = 0; i < registrations.length; i++) {
+            registrations[i].unregister();
+          }
+        });
+      }
+      if ('caches' in window) {
+        caches.keys().then(function(names) {
+          for (var i = 0; i < names.length; i++) {
+            caches.delete(names[i]);
+          }
+        });
+      }
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="./assets/midar-logo-CRcGW44i.png?v=3" />
+    <link rel="apple-touch-icon" href="./assets/midar-logo-CRcGW44i.png?v=3" />
+    <!-- PDF Export Library -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script>
+      if (typeof tailwind !== 'undefined') {
+        tailwind.config = {
+          darkMode: 'class', // Enable class-based dark mode
+          theme: {
+            extend: {
+              fontFamily: {
+                sans: ['Inter', 'sans-serif'],
+              },
+              colors: {
+                midar: {
+                  dark: '#121212',
+                  card: '#1E1E1E',
+                  blue: '#2D5BFF', // Midar Brand Blue
+                },
+                primary: {
+                  50: '#eff6ff',
+                  100: '#dbeafe',
+                  200: '#bfdbfe',
+                  300: '#93c5fd',
+                  400: '#60a5fa',
+                  500: '#3b82f6',
+                  600: '#2563eb', 
+                  700: '#1d4ed8',
+                  800: '#1e40af',
+                  900: '#1e3a8a',
+                }
+              },
+              keyframes: {
+                wiggle: {
+                  '0%, 100%': { transform: 'rotate(-2deg)' },
+                  '50%': { transform: 'rotate(2deg)' },
+                }
+              },
+              animation: {
+                wiggle: 'wiggle 0.3s ease-in-out infinite',
+              }
+            }
+          }
+        };
+      }
+    </script>
+    <style>
+      @keyframes midar-spin { to { transform: rotate(360deg); } }
+      #midar-boot-fallback {
+        min-height: 100%;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        box-sizing: border-box;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        text-align: center;
+      }
+      #midar-boot-spinner {
+        width: 26px;
+        height: 26px;
+        border: 3px solid rgba(59, 130, 246, 0.25);
+        border-top-color: #2563eb;
+        border-radius: 50%;
+        animation: midar-spin 0.8s linear infinite;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-B4qqOgWv.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CsK_wvwR.css">
+  </head>
+  <body>
+    <div id="root">
+      <div id="midar-boot-fallback">
+        <img src="./assets/midar-logo-CRcGW44i.png?v=3" alt="Midar" style="width:64px;height:64px;border-radius:16px;object-fit:cover;box-shadow:0 8px 24px rgba(0,0,0,0.12);" />
+        <div id="midar-boot-spinner"></div>
+        <div id="midar-boot-title" style="font-size:15px;font-weight:700;color:#111827;">Đang khởi động Midar Manager...</div>
+        <div id="midar-boot-error" style="display:none;max-width:340px;font-size:12px;color:#ef4444;background:rgba(239,68,68,0.1);padding:8px 12px;border-radius:10px;"></div>
+        <button id="midar-boot-retry" type="button" onclick="window.location.reload()" style="display:none;align-items:center;gap:6px;padding:8px 18px;border-radius:999px;border:none;background:#2563eb;color:#ffffff;font-size:13px;font-weight:600;cursor:pointer;">Thử lại</button>
+      </div>
+    </div>
+    <script>
+      (function() {
+        var isDark = document.documentElement.classList.contains('dark');
+        var titleEl = document.getElementById('midar-boot-title');
+        if (titleEl && isDark) titleEl.style.color = '#f3f4f6';
+        setTimeout(function() {
+          var fb = document.getElementById('midar-boot-fallback');
+          if (!fb) return;
+          var sp = document.getElementById('midar-boot-spinner');
+          var err = document.getElementById('midar-boot-error');
+          var btn = document.getElementById('midar-boot-retry');
+          if (sp) sp.style.display = 'none';
+          if (titleEl) titleEl.textContent = 'Khởi động quá thời gian chờ';
+          if (err && !err.textContent) {
+            err.style.display = 'block';
+            err.textContent = 'Không thể tải đầy đủ giao diện ứng dụng. Vui lòng kiểm tra kết nối mạng và thử lại.';
+          }
+          if (btn) btn.style.display = 'inline-flex';
+        }, 8000);
+      })();
+    </script>
+</body>
+</html>
