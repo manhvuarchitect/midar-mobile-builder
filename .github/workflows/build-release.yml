@@ -1,0 +1,152 @@
+﻿name: Build Mobile Release (v2026.12.20.b3)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build Android APK (v2026.12.20.b3)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout snapshot
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up JDK 21 (Capacitor 8)
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Capacitor Android dependencies
+        run: |
+          cp package.json package.json.bak
+          node -e 'const p=require("./package.json"); const deps=Object.fromEntries(Object.entries(p.dependencies||{}).filter(([k])=>k.startsWith("@capacitor/"))); require("fs").writeFileSync("package.json", JSON.stringify({name:p.name,version:p.version,dependencies:deps},null,2));'
+          npm install --no-audit --no-fund --legacy-peer-deps
+          mv package.json.bak package.json
+
+      - name: Ensure Android web assets (dist -> assets/public)
+        run: |
+          mkdir -p android/app/src/main/assets/public
+          cp -r dist/* android/app/src/main/assets/public/
+          test -s android/app/src/main/assets/public/index.html
+          test -d android/app/src/main/assets/public/assets && [ "$(ls -A android/app/src/main/assets/public/assets | wc -l)" -gt 0 ]
+
+      - name: Build Android APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug -x lint -x test --no-daemon --stacktrace
+
+      - name: Package APK
+        run: |
+          APK_PATH=""
+          if [ -f "android/app/build/outputs/apk/debug/app-debug.apk" ]; then
+            APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          else
+            APK_PATH=$(find android/app/build/outputs/apk -type f -name "*.apk" ! -name "*-unaligned.apk" | head -n 1)
+          fi
+          test -n "$APK_PATH" && test -f "$APK_PATH"
+          unzip -l "$APK_PATH" | grep -q "assets/public/index.html"
+          cp "$APK_PATH" "MidarManager_v2026.12.20.b3.apk"
+          ls -lh "MidarManager_v2026.12.20.b3.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: midar-apk
+          path: MidarManager_v2026.12.20.b3.apk
+          retention-days: 1
+
+  build-ios-ipa:
+    name: Build iOS IPA (v2026.12.20.b3)
+    runs-on: macos-15
+    steps:
+      - name: Checkout snapshot
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Capacitor iOS dependencies
+        run: |
+          cp package.json package.json.bak
+          node -e 'const p=require("./package.json"); const deps=Object.fromEntries(Object.entries(p.dependencies||{}).filter(([k])=>k.startsWith("@capacitor/"))); require("fs").writeFileSync("package.json", JSON.stringify({name:p.name,version:p.version,dependencies:deps},null,2));'
+          npm install --no-audit --no-fund --legacy-peer-deps
+          mv package.json.bak package.json
+
+      - name: Resolve Swift Package Dependencies
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+                     -scheme App \
+                     -resolvePackageDependencies
+
+      - name: Build Unsigned App Binary (TrollStore)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+                     -scheme App \
+                     -configuration Release \
+                     -sdk iphoneos \
+                     -destination 'generic/platform=iOS' \
+                     -derivedDataPath DerivedData \
+                     COMPILER_INDEX_STORE_ENABLE=NO \
+                     CODE_SIGN_IDENTITY="" \
+                     CODE_SIGNING_REQUIRED=NO \
+                     CODE_SIGNING_ALLOWED=NO \
+                     CODE_SIGN_STYLE="Manual" \
+                     build
+
+      - name: Package IPA for TrollStore
+        run: |
+          mkdir -p Payload
+          APP_PATH=$(find DerivedData/Build/Products -name "App.app" -type d | head -n 1)
+          test -n "$APP_PATH"
+          cp -r "$APP_PATH" "Payload/MidarManager.app"
+          zip -r "MidarManager_v2026.12.20.b3.ipa" Payload
+          ls -lh "MidarManager_v2026.12.20.b3.ipa"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: midar-ipa
+          path: MidarManager_v2026.12.20.b3.ipa
+          retention-days: 1
+
+  publish-release:
+    name: Publish GitHub Release (v2026.12.20.b3)
+    runs-on: ubuntu-latest
+    needs: [build-android-apk, build-ios-ipa]
+    steps:
+      - name: Download APK and IPA artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets
+
+      - name: Create GitHub Release with APK & IPA
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2026.12.20.b3
+          name: Midar Manager v2026.12.20.b3
+          body: "Bản build Mobile tự động cho phiên bản v2026.12.20.b3 (Android APK + iOS TrollStore IPA)."
+          files: |
+            release-assets/MidarManager_v2026.12.20.b3.apk
+            release-assets/MidarManager_v2026.12.20.b3.ipa

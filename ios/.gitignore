@@ -1,0 +1,12 @@
+App/build
+App/Pods
+App/output
+DerivedData
+xcuserdata
+
+# Cordova plugins for Capacitor
+# capacitor-cordova-ios-plugins  (tracked for CI builds)
+
+# Generated Config files
+# App/App/capacitor.config.json  (tracked for CI builds)
+# App/App/config.xml  (tracked for CI builds)
