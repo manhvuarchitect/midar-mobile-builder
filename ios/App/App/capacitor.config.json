@@ -1,0 +1,40 @@
+{
+	"appId": "vn.midar.manager",
+	"appName": "Midar Manager",
+	"webDir": "dist",
+	"server": {
+		"cleartext": true,
+		"androidScheme": "https",
+		"iosScheme": "capacitor",
+		"allowNavigation": [
+			"manager.midar.vn",
+			"appbeta.midar.vn",
+			"*.midar.vn"
+		]
+	},
+	"backgroundColor": "#0d0f12",
+	"plugins": {
+		"StatusBar": {
+			"overlaysWebView": true,
+			"style": "DARK",
+			"backgroundColor": "#00000000"
+		}
+	},
+	"android": {
+		"backgroundColor": "#0d0f12",
+		"allowMixedContent": true
+	},
+	"ios": {
+		"contentInset": "never",
+		"preferredContentMode": "mobile",
+		"scheme": "MidarManager",
+		"allowsLinkPreview": false,
+		"scrollEnabled": true
+	},
+	"packageClassList": [
+		"AppPlugin",
+		"LocalNotificationsPlugin",
+		"PushNotificationsPlugin",
+		"StatusBarPlugin"
+	]
+}
