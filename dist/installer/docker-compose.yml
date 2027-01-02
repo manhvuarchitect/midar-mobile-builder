@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  midar-manager:
+    image: manhvuarchitect/midar-manager:latest
+    container_name: midar-manager-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=file:/app/data/dev.db
+      - JWT_SECRET=${JWT_SECRET}
+      - WATCHTOWER_HTTP_API_URL=http://watchtower:8080/v1/update
+      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_TOKEN}
+    volumes:
+      - midar_data:/app/data
+      - ./projects:/nas/MIDAR_PROJECTS
+    restart: unless-stopped
+    depends_on:
+      - watchtower
+
+  watchtower:
+    image: containrrr/watchtower
+    container_name: midar-watchtower
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_HTTP_API_UPDATE=true
+      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_TOKEN}
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_POLL_INTERVAL=3600
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    command: --http-api-update midar-manager-app
+
+volumes:
+  midar_data:
+    driver: local
